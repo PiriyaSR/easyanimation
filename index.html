@@ -188,7 +188,7 @@ function pt(e){const r=c.getBoundingClientRect();return [(e.clientX-r.left)*P.w/
 c.onpointerdown=e=>{
  playing=false;const p=pt(e);
  if(drawing&&cur()){const s=pos(cur(),t);drag={line:[[s.x,s.y]]};if($('straight').checked)drag.line.push(p);return}
- const hit=[...P.items].reverse().find(i=>{if(t<i.start||t>=i.start+i.dur)return false;const q=pos(i,t),[w,h]=box(i);return Math.abs(p[0]-q.x)<w/2&&Math.abs(p[1]-q.y)<h/2});
+ const hit=[...P.items].reverse().find(i=>{if(i.id!==sel&&(t<i.start||t>=i.start+i.dur))return false;const q=pos(i,t),[w,h]=box(i);return Math.abs(p[0]-q.x)<w/2&&Math.abs(p[1]-q.y)<h/2});
  sel=hit?hit.id:null;drawing=false;
  if(hit){push();drag={i:hit,o:structuredClone(hit),p}}
  timeline();props();draw();
@@ -200,7 +200,7 @@ function props(){
  const opt=(k,l,a)=>`<label>${l} <select data-k="${k}">${a.map(v=>`<option ${v===i[k]?'selected':''}>${v}</option>`).join('')}</select></label>`;
  P_.innerHTML=(i.type==='text'?'<label>Text <textarea data-k="src" rows="3" cols="34" style="font:inherit;vertical-align:middle"></textarea></label><input type="color" data-k="color">'+opt('bubble','Bubble',['none','speech','thought'])+opt('tail','Tail',['left','right']):'')+num('size','Size',5)+num('rot','Rotate°',15)+num('spin','Spin',.5)+opt('anim','Entry',['pop','fade','none'])+num('start','Start s',.5)+num('dur','Stays s',.5)+
  `<button data-a="path" class="${drawing?'on':''}">Draw path</button><label><input type="checkbox" id="straight" checked> Straight</label>`+
- (i.pts?num('wait','Wait s',.5)+num('mv','Travel s',.5)+opt('arrow','Arrow',['hidden','faded','visible','draw'])+`<label><input type="checkbox" data-k="turn" ${i.turn?'checked':''}> Turn along path</label><button data-a="rev">Reverse path</button><button data-a="nopath">Remove path</button>`:'')+
+ (i.pts?num('wait','Wait s',.5)+num('mv','Travel s',.5)+opt('arrow','Arrow',['hidden','faded','visible','draw'])+`<label><input type="checkbox" data-k="turn" ${i.turn?'checked':''}> Turn along path</label><button data-a="back">Add return trip</button><button data-a="rev">Reverse path</button><button data-a="nopath">Remove path</button>`:'')+
  '<button data-a="dup">Duplicate</button><button data-a="front">Bring to front</button><button data-a="del">Delete</button>';
  if(i.type==='text'){P_.querySelector('[data-k=src]').value=i.src;P_.querySelector('[data-k=color]').value=i.color}
 }
@@ -214,13 +214,14 @@ $('props').onclick=e=>{
  if(a==='path'){drawing=!drawing;$('msg').textContent=drawing?'Drag on the canvas to draw the path.':'';e.target.classList.toggle('on',drawing);return}
  push();
  if(a==='rev')i.pts.reverse();
+ if(a==='back'){const n={...structuredClone(i),id:uid(),start:snap(i.start+i.dur),dur:snap(i.mv+1),wait:0,anim:'none'};n.pts.reverse();P.items.push(n);sel=n.id;t=n.start}
  if(a==='nopath'){[i.x,i.y]=i.pts[0];i.pts=null}
  if(a==='dup'){const n={...structuredClone(i),id:uid()};n.x+=40;n.y+=40;if(n.pts)n.pts=n.pts.map(q=>[q[0]+40,q[1]+40]);P.items.push(n);sel=n.id}
  if(a==='front')P.items.push(...P.items.splice(P.items.indexOf(i),1));
  if(a==='del'){P.items=P.items.filter(x=>x!==i);sel=null}
  changed();
 };
-function add(type,src,o){push();const n=item(type,src,P.w/2,P.h/2,type==='text'?(o?34:48):160,snap(t),5,o);P.items.push(n);sel=n.id;changed()}
+function add(type,src,o){push();const n=item(type,src,P.w/2,P.h/2,type==='text'?(o?34:48):160,Math.floor(t*10+1e-6)/10,5,o);P.items.push(n);sel=n.id;changed()}
 $('addText').onclick=()=>add('text','Your caption');
 $('addSpeech').onclick=()=>add('text','I need a regular income',{bubble:'speech',tail:'left'});
 $('addThought').onclick=()=>add('text','Is this taxable?',{bubble:'thought',tail:'left'});
